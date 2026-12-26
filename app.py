@@ -375,7 +375,7 @@ def result_view(warped, key, gamma=1.4, sharpness=0.8):
     """Pilih mode, lihat hasil, unduh."""
     mode = st.radio("Mode", sc.MODES, horizontal=True, key=f"{key}_mode")
     result = cached_process(warped, mode, gamma, sharpness)
-    show_image(sc.fit_display(result, 1000), f"{mode} - {warped.shape[1]} x {warped.shape[0]} px")
+    show_image(sc.fit_display(result, 1000), f"{mode} - {result.shape[1]} x {result.shape[0]} px")
 
     fmt = st.radio("Format unduhan", ["JPG", "PNG", "PDF"], horizontal=True, key=f"{key}_fmt")
     data, mime, ext = cached_encode(result, mode, fmt)
@@ -398,7 +398,9 @@ def pcd_view(image, det, corners, warped, key, filename):
 
     with t2:
         st.write(f"Metode: **{det['used'] or 'tidak ada yang berhasil'}**. "
-                 "Kontur diperiksa dari yang terbesar; yang pertama lolos validasi dipakai.")
+                 "Kontur diperiksa dari yang terbesar; yang pertama lolos validasi dipakai. "
+                 "Pada metode Usulan, mask kertas (saturasi rendah) mengambil alih jika areanya "
+                 "jauh lebih besar; tabel di bawah hanya berisi kandidat Canny/Otsu.")
         c1, c2, c3 = st.columns(3)
         with c1:
             show_image(sc.visualize_contours(det["small"], st_["Canny + Closing"]), "10 kontur terbesar (Canny)")
@@ -424,11 +426,13 @@ def pcd_view(image, det, corners, warped, key, filename):
                        f"getPerspectiveTransform + warpPerspective ({warped.shape[1]} x {warped.shape[0]} px)")
 
     with t4:
+        kind = st.radio("Jalur enhancement", ["Enhanced", "Black & White"],
+                        horizontal=True, key=f"{key}_stage_kind")
         c1, c2 = st.columns(2)
-        gamma = c1.slider("Gamma", 1.0, 2.0, 1.4, 0.1)
-        sharpness = c2.slider("Ketajaman (unsharp)", 0.0, 2.0, 0.8, 0.1)
+        gamma = c1.slider("Gamma (Enhanced)", 1.0, 2.0, 1.4, 0.1)
+        sharpness = c2.slider("Ketajaman (Enhanced)", 0.0, 2.0, 0.8, 0.1)
         stages = {}
-        sc.enhance_color(warped, gamma, sharpness, stages)
+        sc.enhance_document(warped, kind, gamma, sharpness, stages)
         items = [("Hasil perspective (asli)", warped)] + list(stages.items())
         for i in range(0, len(items), 4):
             for col, (cap, img) in zip(st.columns(4), items[i:i + 4]):
@@ -456,12 +460,8 @@ def main():
     upload_box = st.container(key="upload")
     with upload_box:
         st.markdown(section("1 · Unggah foto dokumen", "doc"), unsafe_allow_html=True)
-        uploaded = st.file_uploader(
-            "Pilih foto dokumen",
-            type=["jpg", "jpeg", "png"],
-            label_visibility="collapsed"
-        )
-        
+        uploaded = st.file_uploader("Pilih foto dokumen", type=["jpg", "jpeg", "png"],
+                                    label_visibility="collapsed")
         if uploaded is None:
             st.caption("Format JPG atau PNG. Foto diambil dari atas dengan seluruh dokumen terlihat.")
             return
