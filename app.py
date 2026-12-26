@@ -456,19 +456,14 @@ def main():
     upload_box = st.container(key="upload")
     with upload_box:
         st.markdown(section("1 · Unggah foto dokumen", "doc"), unsafe_allow_html=True)
-        camera_photo = st.camera_input("Ambil foto dokumen")
-
-        uploaded_file = st.file_uploader(
-            "Atau pilih foto dari perangkat",
+        uploaded = st.file_uploader(
+            "Pilih foto dokumen",
             type=["jpg", "jpeg", "png"],
             label_visibility="collapsed"
         )
-
-        # Prioritaskan foto dari kamera jika tersedia
-        uploaded = camera_photo if camera_photo is not None else uploaded_file
         
         if uploaded is None:
-            st.caption("Ambil foto menggunakan kamera atau unggah foto dari perangkat.")
+            st.caption("Format JPG atau PNG. Foto diambil dari atas dengan seluruh dokumen terlihat.")
             return
 
     file_bytes = uploaded.getvalue()
